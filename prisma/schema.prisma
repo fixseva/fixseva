@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("TECHNICIAN") // "ADMIN" or "TECHNICIAN"
+  phone     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  bookingsAsTechnician Booking[]    @relation("TechnicianBookings")
+  activityLogs         ActivityLog[] @relation("UserLogs")
+}
+
+model Customer {
+  id            String   @id @default(uuid())
+  name          String
+  phone         String   @unique
+  address       String?
+  totalBookings Int      @default(0)
+  totalSpent    Float    @default(0)
+  tags          String?  // e.g., "VIP, Regular"
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  bookings Booking[]
+}
+
+model Service {
+  id          String   @id @default(uuid())
+  name        String
+  category    String
+  basePrice   Float
+  offerPrice  Float?
+  description String?
+  imageUrl    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  bookings Booking[]
+}
+
+model Booking {
+  id             String   @id @default(uuid())
+  customerId     String
+  customer       Customer @relation(fields: [customerId], references: [id])
+  serviceId      String
+  service        Service  @relation(fields: [serviceId], references: [id])
+  technicianId   String?
+  technician     User?    @relation("TechnicianBookings", fields: [technicianId], references: [id])
+  date           String
+  timeSlot       String
+  address        String
+  status         String   @default("Pending") // "Pending", "Assigned", "OnTheWay", "InProgress", "Completed", "Cancelled"
+  finalPrice     Float?
+  paymentStatus  String   @default("Pending") // "Pending", "Paid"
+  notes          String?
+  beforeImage    String?
+  afterImage     String?
+  createdAt      DateTime @default(now())
+}
+
+model Review {
+  id           String   @id @default(uuid())
+  customerName String
+  rating       Int      @default(5)
+  text         String?
+  videoUrl     String?
+  isPublished  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+}
+
+model Coupon {
+  code         String   @id // e.g. "DIWALI50"
+  discountType String   @default("flat") // "flat" or "percent"
+  value        Float
+  expiry       DateTime?
+  isActive     Boolean  @default(true)
+}
+
+model Expense {
+  id       String   @id @default(uuid())
+  title    String
+  amount   Float
+  category String
+  date     DateTime @default(now())
+}
+
+model ActivityLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation("UserLogs", fields: [userId], references: [id])
+  action    String
+  timestamp DateTime @default(now())
+}
+
+model SiteContent {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String // JSON stringified
+  updatedAt DateTime @updatedAt
+}
